@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Consumo de Energia - ODS 7</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #2c2c2c; /* Fundo cinza escuro */
+      margin: 0;
+      padding: 20px;
+      color: #fff;
+    }
+
+    h1 {
+      color: #4da3ff;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: #3a3a3a;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    }
+
+    input, button {
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    button {
+      background-color: #0078d7;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background-color: #005fa3;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      border: 1px solid #555;
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #0078d7;
+      color: white;
+    }
+
+    .result {
+      margin-top: 20px;
+      font-size: 1.1em;
+      font-weight: bold;
+    }
+
+    .dicas {
+      margin-top: 20px;
+      background: #2e7d32;
+      padding: 15px;
+      border-radius: 10px;
+    }
+
+    .videos {
+      margin-top: 20px;
+      background: #424242;
+      padding: 15px;
+      border-radius: 10px;
+    }
+
+    a {
+      color: #4da3ff;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 15px;
+      }
+
+      table, th, td {
+        font-size: 14px;
+      }
+
+      input, button {
+        font-size: 16px;
+      }
+
+      h1 {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⚡ Simulador de Consumo de Energia</h1>
+    <p>Preencha os campos abaixo para calcular o consumo de energia mensal.</p>
+
+    <input id="nome" placeholder="Nome do aparelho (ex: Geladeira, celular, etc.)">
+    <input id="potencia" type="number" placeholder="Potência (W)">
+    <input id="horas" type="number" placeholder="Horas de uso por dia">
+    <input id="quantidade" type="number" placeholder="Quantidade">
+    <button onclick="adicionarAparelho()">Adicionar Aparelho</button>
+
+    <table id="tabela">
+      <tr>
+        <th>Aparelho</th>
+        <th>Consumo (kWh/mês)</th>
+        <th>Custo (R$)</th>
+        <th>Ação</th>
+      </tr>
+    </table>
+
+    <div class="result" id="resultado"></div>
+
+    <canvas id="grafico" style="margin-top:20px; background:#fff; border-radius:10px; padding:10px;"></canvas>
+
+    <div class="dicas">
+      <h3>💡 Dicas de economia de energia:</h3>
+      <ul>
+        <li>Desligue aparelhos da tomada quando não estiver usando.</li>
+        <li>Troque lâmpadas incandescentes por LED.</li>
+        <li>Evite abrir a geladeira várias vezes seguidas.</li>
+        <li>Use o ferro e a máquina de lavar em dias alternados.</li>
+      </ul>
+    </div>
+
+    <div class="videos">
+      <h3>🎥 Dicas em vídeo sobre economia de energia:</h3>
+      <ul>
+        <li><a href="https://www.youtube.com/watch?v=EBBvQlUNt5E" target="_blank">55 DICAS para ECONOMIZAR na conta de energia</a></li>
+        <li><a href="https://www.youtube.com/watch?v=hzUv-fqwVDc" target="_blank">DICAS para reduzir o consumo de energia elétrica</a></li>
+        <li><a href="https://www.youtube.com/watch?v=FS3ZKRTCJGw" target="_blank">MEDIDAS PARA ECONOMIZAR ENERGIA EM CASA</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let totalConsumo = 0;
+    let totalCusto = 0;
+    let aparelhos = [];
+    let chart;
+
+    function atualizarGrafico() {
+      const ctx = document.getElementById("grafico").getContext("2d");
+      const nomes = aparelhos.map(a => a.nome);
+      const consumos = aparelhos.map(a => a.consumo);
+
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: nomes,
+          datasets: [{
+            label: "Consumo (kWh/mês)",
+            data: consumos,
+            backgroundColor: "rgba(0, 123, 255, 0.7)"
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: true },
+            title: { display: true, text: "Consumo por Aparelho" }
+          }
+        }
+      });
+    }
+
+    function adicionarAparelho() {
+      const nome = document.getElementById("nome").value;
+      const potencia = parseFloat(document.getElementById("potencia").value);
+      const horas = parseFloat(document.getElementById("horas").value);
+      const quantidade = parseInt(document.getElementById("quantidade").value);
+
+      if (!nome || isNaN(potencia) || isNaN(horas) || isNaN(quantidade)) {
+        alert("Por favor, preencha todos os campos corretamente!");
+        return;
+      }
+
+      const consumo = (potencia * horas * 30 * quantidade) / 1000;
+      const custo = consumo * 0.9;
+
+      totalConsumo += consumo;
+      totalCusto += custo;
+      aparelhos.push({ nome, consumo, custo });
+
+      atualizarTabela();
+      atualizarGrafico();
+
+      document.getElementById("nome").value = "";
+      document.getElementById("potencia").value = "";
+      document.getElementById("horas").value = "";
+      document.getElementById("quantidade").value = "";
+    }
+
+    function atualizarTabela() {
+      const tabela = document.getElementById("tabela");
+      tabela.innerHTML = `
+        <tr>
+          <th>Aparelho</th>
+          <th>Consumo (kWh/mês)</th>
+          <th>Custo (R$)</th>
+          <th>Ação</th>
+        </tr>
+      `;
+
+      totalConsumo = 0;
+      totalCusto = 0;
+
+      aparelhos.forEach((a, i) => {
+        totalConsumo += a.consumo;
+        totalCusto += a.custo;
+
+        const linha = tabela.insertRow(-1);
+        linha.insertCell(0).textContent = a.nome;
+        linha.insertCell(1).textContent = a.consumo.toFixed(2);
+        linha.insertCell(2).textContent = a.custo.toFixed(2);
+
+        const botaoExcluir = document.createElement("button");
+        botaoExcluir.textContent = "Excluir";
+        botaoExcluir.style.backgroundColor = "#d32f2f";
+        botaoExcluir.onclick = () => excluirAparelho(i);
+        linha.insertCell(3).appendChild(botaoExcluir);
+      });
+
+      document.getElementById("resultado").innerHTML = 
+        `🔋 <b>Consumo total:</b> ${totalConsumo.toFixed(2)} kWh/mês<br>💰 <b>Custo total:</b> R$ ${totalCusto.toFixed(2)}`;
+    }
+
+    function excluirAparelho(index) {
+      aparelhos.splice(index, 1);
+      atualizarTabela();
+      atualizarGrafico();
+    }
+  </script>
+</body>
+</html>
